@@ -31,7 +31,6 @@ interface OrderItem {
 }
 
 interface DashboardProps {
-  userId: string
   storeId: string
   onEditStore: () => void
   onSignOut: () => void
@@ -45,7 +44,7 @@ const ORDER_STATUSES = [
   { value: 'conflicto_stock', label: '⚠️ Conflicto de Stock', color: '#E67E22' }
 ]
 
-export const Dashboard: React.FC<DashboardProps> = ({ userId, storeId, onEditStore, onSignOut }) => {
+export const Dashboard: React.FC<DashboardProps> = ({ storeId, onEditStore, onSignOut }) => {
   const [activeTab, setActiveTab] = useState<'products' | 'orders'>('products')
   const [products, setProducts] = useState<Product[]>([])
   const [orders, setOrders] = useState<Order[]>([])

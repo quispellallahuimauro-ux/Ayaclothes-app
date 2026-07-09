@@ -18,8 +18,8 @@ export interface OfflineOrder {
   store_id: string
   total_amount: number
   delivery_method: 'retiro' | 'delivery'
-  latitude?: number
-  longitude?: number
+  latitude?: number | null
+  longitude?: number | null
   delivery_details?: {
     provincia?: string
     distrito?: string

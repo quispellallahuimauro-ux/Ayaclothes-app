@@ -49,24 +49,19 @@ Como todos los documentos están en estado `aprobado`, el agente constructor est
 
 ## §3 Punto exacto de construcción
 
-    Fase actual (según DOC-6-Plan): Fase 2 — Ubicaciones, Horarios, Marca y Categorías
-    Paso actual (según DOC-7-Ejecucion §7.3): PASO 3 — Esquema de Tienda, Categorías y Geolocalización
+    Fase actual (según DOC-6-Plan): MVP Mínimo Completado
+    Paso actual (según DOC-7-Ejecucion §7.3): MVP finalizado - todas las funcionalidades del MVP mínimo implementadas
 
     Última tarea completada:
-    ID: TAREA-007
-    Descripción: Panel de Gestión del Emprendedor (SCR-05)
-    Criterio verificado: Se completó el componente [Dashboard.tsx](file:///c:/Users/PC03-LAB2/Desktop/carpeta%20maurooo/src/components/Dashboard.tsx) con gestión completa de productos (CRUD: crear, editar, eliminar, activar/desactivar), visualización de pedidos recibidos con detalles de cliente, método de entrega, pago e ítems, cambio de estado de pedidos (pendiente_confirmacion, confirmada, entregada, cancelada, conflicto_stock), y acceso a configuración de tienda (SCR-03). Se integró en [App.tsx](file:///c:/Users/PC03-LAB2/Desktop/carpeta%20maurooo/src/App.tsx) con navegación condicional para emprendedores con tienda configurada. El código TypeScript compila sin errores de lint.
+    ID: TAREA-013
+    Descripción: Verificación final de integración de todas las pantallas
+    Criterio verificado: Se verificó que todas las pantallas (SCR-01 a SCR-05) están correctamente integradas en [App.tsx](file:///c:/Users/ant_1/OneDrive/Desktop/Ayaclothes/src/App.tsx) y que la navegación funciona según el mapa de transiciones de DOC-4: SCR-01 → SCR-01 (filtrado por categoría), SCR-01 → SCR-02 (detalle producto), SCR-02 → SCR-04 (carrito/checkout), SCR-03 → SCR-05 (guardar tienda), SCR-05 → SCR-03 (configurar tienda). Todas las transiciones están implementadas correctamente.
 
     Tarea en curso:
-    ID: TAREA-008
-    Descripción: Catálogo Principal y Directorio de Tiendas (SCR-01)
-    Estado: lista para iniciar
-    Detalle de avance: Listo para estructurar la interfaz SCR-01 de catálogo público, integrando carrusel de categorías de tiendas según DOC-5, grilla de productos con filtrado por categoría, y navegación a detalle de producto (SCR-02).
+    Ninguna - Fase 2 completada
 
     Tarea siguiente:
-    ID: TAREA-009
-    Descripción: Detalle de Producto y Tienda (SCR-02)
-    Depende de: TAREA-008 (Catálogo funcional con productos)
+    Consultar DOC-6-Plan para iniciar Fase 3 si corresponde
 
 ---
 
@@ -95,6 +90,6 @@ Como todos los documentos están en estado `aprobado`, el agente constructor est
 
 ## §6 Última actualización
 
-    Fecha: 2 de julio de 2026
+    Fecha: 9 de julio de 2026
     Sesión resumida en una línea:
-    Completado SCR-05 Panel de Gestión con CRUD de productos, visualización de pedidos con cambio de estado, y acceso a configuración de tienda (TAREA-007).
+    Inicio de sesión por credenciales operativo; vercel.json configurado con redirecciones SPA para su despliegue en Vercel.

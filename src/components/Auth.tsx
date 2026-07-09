@@ -19,7 +19,7 @@ export const Auth: React.FC = () => {
     try {
       if (isSignUp) {
         // Sign Up with custom metadata that triggers profile creation in Postgres
-        const { error } = await supabase.auth.signUp({
+        const { error, data } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -31,10 +31,19 @@ export const Auth: React.FC = () => {
           },
         })
         if (error) throw error
-        setMessage({
-          type: 'success',
-          text: '¡Registro exitoso! Por favor, verifica tu correo electrónico si es requerido.',
-        })
+        
+        if (data.session) {
+          setMessage({
+            type: 'success',
+            text: '¡Registro exitoso! Iniciando sesión...',
+          })
+        } else {
+          setMessage({
+            type: 'success',
+            text: '¡Registro exitoso! Si desactivaste la confirmación de correo en Supabase, ya puedes iniciar sesión.',
+          })
+          setIsSignUp(false)
+        }
       } else {
         // Sign In
         const { error } = await supabase.auth.signInWithPassword({
@@ -156,19 +165,20 @@ const styles = {
     alignItems: 'center',
     minHeight: '80vh',
     padding: '20px',
+    boxSizing: 'border-box' as const,
   },
   card: {
-    backgroundColor: '#FAFAFA', // Blanco Hueso (DOC-3)
+    backgroundColor: '#FAFAFA',
     border: '1px solid #E2E8F0',
-    borderRadius: '12px',
-    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+    borderRadius: '16px',
+    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.05)',
     width: '100%',
     maxWidth: '420px',
-    padding: '30px',
+    padding: '40px 30px',
     boxSizing: 'border-box' as const,
   },
   title: {
-    color: '#2C3E50', // Azul Andino Profundo (DOC-3)
+    color: '#2C3E50',
     margin: '0 0 5px 0',
     textAlign: 'center' as const,
     fontSize: '22px',
@@ -194,6 +204,7 @@ const styles = {
     color: '#2C3E50',
     fontSize: '13px',
     fontWeight: '500' as const,
+    textAlign: 'left' as const,
   },
   input: {
     padding: '10px 12px',
@@ -204,9 +215,10 @@ const styles = {
     color: '#2C3E50',
     outline: 'none',
     boxSizing: 'border-box' as const,
+    width: '100%',
   },
   button: {
-    backgroundColor: '#D35400', // Terracota (DOC-3)
+    backgroundColor: '#D35400',
     color: '#FFFFFF',
     border: 'none',
     borderRadius: '8px',
@@ -236,5 +248,6 @@ const styles = {
     fontSize: '13px',
     cursor: 'pointer',
     textDecoration: 'underline',
+    outline: 'none',
   },
 }

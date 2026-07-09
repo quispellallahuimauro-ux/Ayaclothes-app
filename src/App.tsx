@@ -4,6 +4,8 @@ import { Auth } from './components/Auth'
 import { StoreProfile } from './components/StoreProfile'
 import { Checkout } from './components/Checkout'
 import { Dashboard } from './components/Dashboard'
+import { Catalog } from './components/Catalog'
+import { ProductDetail } from './components/ProductDetail'
 import './App.css'
 
 function App() {
@@ -14,7 +16,13 @@ function App() {
   const [showStoreSetup, setShowStoreSetup] = useState(false)
   const [showCheckout, setShowCheckout] = useState(false)
   const [showDashboard, setShowDashboard] = useState(false)
+  const [showProductDetail, setShowProductDetail] = useState(false)
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null)
   const [cartItems, setCartItems] = useState<any[]>([])
+  const [showAuth, setShowAuth] = useState(false)
+  const [editPhone, setEditPhone] = useState('')
+  const [editRole, setEditRole] = useState<'comprador' | 'emprendedor'>('comprador')
+  const [isEditingProfile, setIsEditingProfile] = useState(false)
 
   useEffect(() => {
     // Get initial session
@@ -22,6 +30,7 @@ function App() {
       setSession(session)
       if (session) {
         fetchProfile(session.user.id)
+        setShowAuth(false)
       } else {
         setLoading(false)
       }
@@ -33,6 +42,7 @@ function App() {
         setSession(session)
         if (session) {
           fetchProfile(session.user.id)
+          setShowAuth(false)
         } else {
           setProfile(null)
           setStore(null)
@@ -58,6 +68,8 @@ function App() {
 
       if (error) throw error
       setProfile(data)
+      setEditPhone(data?.phone || '')
+      setEditRole(data?.role || 'comprador')
 
       // If emprendedor, check if store exists
       if (data?.role === 'emprendedor') {
@@ -65,6 +77,31 @@ function App() {
       }
     } catch (err) {
       console.error('Error fetching profile:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!session) return
+    try {
+      setLoading(true)
+      const { error } = await supabase
+        .from('profiles')
+        .upsert({
+          id: session.user.id,
+          full_name: profile?.full_name || session.user.email?.split('@')[0] || 'Nuevo Usuario',
+          phone: editPhone,
+          role: editRole,
+        })
+
+      if (error) throw error
+      alert('¡Perfil actualizado con éxito!')
+      setIsEditingProfile(false)
+      await fetchProfile(session.user.id)
+    } catch (err: any) {
+      alert('Error al actualizar el perfil: ' + err.message)
     } finally {
       setLoading(false)
     }
@@ -106,6 +143,16 @@ function App() {
     setShowCheckout(true)
   }
 
+  const handleProductSelect = (product: any) => {
+    setSelectedProductId(product.id)
+    setShowProductDetail(true)
+  }
+
+  const handleBackToCatalog = () => {
+    setShowProductDetail(false)
+    setSelectedProductId(null)
+  }
+
   const handleSignOut = async () => {
     await supabase.auth.signOut()
   }
@@ -123,16 +170,30 @@ function App() {
     <div style={styles.container}>
       <header style={styles.header}>
         <h1 style={styles.logoText}>Ayaclothes</h1>
-        {session && (
+        {session ? (
           <button onClick={handleSignOut} style={styles.signOutButton}>
             Cerrar Sesión
+          </button>
+        ) : (
+          <button onClick={() => setShowAuth(!showAuth)} style={styles.signOutButton}>
+            {showAuth ? 'Ver Catálogo' : 'Iniciar Sesión'}
           </button>
         )}
       </header>
 
       <main style={styles.main}>
         {!session ? (
-          <Auth />
+          showAuth ? (
+            <Auth />
+          ) : showProductDetail && selectedProductId ? (
+            <ProductDetail
+              productId={selectedProductId}
+              onBack={handleBackToCatalog}
+              onAddToCart={handleAddToCart}
+            />
+          ) : (
+            <Catalog onProductSelect={handleProductSelect} />
+          )
         ) : showCheckout ? (
           <Checkout
             userId={session.user.id}
@@ -144,7 +205,6 @@ function App() {
           <StoreProfile userId={session.user.id} onSaveSuccess={handleStoreSaved} />
         ) : showDashboard ? (
           <Dashboard
-            userId={session.user.id}
             storeId={store?.id}
             onEditStore={() => setShowStoreSetup(true)}
             onSignOut={handleSignOut}
@@ -152,63 +212,105 @@ function App() {
         ) : (
           <div style={styles.profileCard}>
             <h2 style={styles.welcomeTitle}>¡Bienvenido, {profile?.full_name || 'Usuario'}!</h2>
-            <div style={styles.infoGroup}>
-              <p><strong>Correo:</strong> {session.user.email}</p>
-              <p><strong>Teléfono:</strong> {profile?.phone || 'No registrado'}</p>
-              <p>
-                <strong>Rol asignado:</strong>{' '}
-                <span
-                  style={{
-                    ...styles.badge,
-                    backgroundColor: profile?.role === 'emprendedor' ? '#D35400' : '#2C3E50',
-                  }}
-                >
-                  {profile?.role === 'emprendedor' ? 'Emprendedor / Artesano' : 'Comprador Local'}
-                </span>
-              </p>
-              {store && (
-                <p><strong>Tienda:</strong> {store.name} ({store.category})</p>
-              )}
-            </div>
-            <div style={styles.alert}>
-              <p style={{ margin: 0, fontSize: '13px' }}>
-                Tu sesión ha sido autenticada de forma segura con Supabase Auth. Las políticas RLS
-                en PostgreSQL restringen el acceso a datos según el rol asignado en tu perfil.
-              </p>
-            </div>
-            {profile?.role === 'emprendedor' && (
+            {isEditingProfile ? (
+              <form onSubmit={handleUpdateProfile} style={styles.form}>
+                <div style={styles.inputGroup}>
+                  <label style={styles.label}>Número de Celular</label>
+                  <input
+                    type="tel"
+                    required
+                    value={editPhone}
+                    onChange={(e) => setEditPhone(e.target.value)}
+                    placeholder="Ej. 987654321"
+                    style={styles.input}
+                  />
+                </div>
+                <div style={styles.inputGroup}>
+                  <label style={styles.label}>Rol en la Aplicación</label>
+                  <select
+                    value={editRole}
+                    onChange={(e) => setEditRole(e.target.value as 'comprador' | 'emprendedor')}
+                    style={styles.input}
+                  >
+                    <option value="comprador">Comprador Local</option>
+                    <option value="emprendedor">Emprendedor / Artesano</option>
+                  </select>
+                </div>
+                <div style={styles.buttonRow}>
+                  <button type="submit" style={styles.saveButton}>
+                    Guardar Cambios
+                  </button>
+                  <button type="button" onClick={() => setIsEditingProfile(false)} style={styles.cancelButton}>
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            ) : (
               <>
-                {store ? (
-                  <button
-                    onClick={() => setShowDashboard(true)}
-                    style={styles.editButton}
-                  >
-                    📊 Ir al Panel de Gestión
+                <div style={styles.infoGroup}>
+                  <p><strong>Correo:</strong> {session.user.email}</p>
+                  <p><strong>Teléfono:</strong> {profile?.phone || 'No registrado'}</p>
+                  <p>
+                    <strong>Rol asignado:</strong>{' '}
+                    <span
+                      style={{
+                        ...styles.badge,
+                        backgroundColor: profile?.role === 'emprendedor' ? '#D35400' : '#2C3E50',
+                      }}
+                    >
+                      {profile?.role === 'emprendedor' ? 'Emprendedor / Artesano' : 'Comprador Local'}
+                    </span>
+                  </p>
+                  {store && (
+                    <p><strong>Tienda:</strong> {store.name} ({store.category})</p>
+                  )}
+                </div>
+                <div style={styles.alert}>
+                  <p style={{ margin: 0, fontSize: '13px' }}>
+                    Tu sesión ha sido autenticada de forma segura con Supabase Auth. Las políticas RLS
+                    en PostgreSQL restringen el acceso a datos según el rol asignado en tu perfil.
+                  </p>
+                </div>
+                <div style={styles.buttonRowHorizontal}>
+                  <button onClick={() => setIsEditingProfile(true)} style={styles.configureButton}>
+                    ⚙️ Configurar Cuenta
                   </button>
-                ) : (
-                  <button
-                    onClick={() => setShowStoreSetup(true)}
-                    style={styles.editButton}
-                  >
-                    Configurar Tienda
-                  </button>
-                )}
+                  {profile?.role === 'emprendedor' && (
+                    <>
+                      {store ? (
+                        <button
+                          onClick={() => setShowDashboard(true)}
+                          style={styles.editButton}
+                        >
+                          📊 Ir al Panel de Gestión
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => setShowStoreSetup(true)}
+                          style={styles.editButton}
+                        >
+                          Configurar Tienda
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {profile?.role === 'comprador' && (
+                    <button
+                      onClick={() => handleAddToCart({
+                        product_id: crypto.randomUUID(),
+                        product_name: 'Producto de Prueba',
+                        price: 50.00,
+                        quantity: 1,
+                        store_id: crypto.randomUUID(),
+                        store_name: 'Tienda Demo'
+                      })}
+                      style={styles.demoButton}
+                    >
+                      🛒 Demo Checkout
+                    </button>
+                  )}
+                </div>
               </>
-            )}
-            {profile?.role === 'comprador' && (
-              <button
-                onClick={() => handleAddToCart({
-                  product_id: crypto.randomUUID(),
-                  product_name: 'Producto de Prueba',
-                  price: 50.00,
-                  quantity: 1,
-                  store_id: crypto.randomUUID(),
-                  store_name: 'Tienda Demo'
-                })}
-                style={styles.demoButton}
-              >
-                🛒 Demo Checkout
-              </button>
             )}
           </div>
         )}
@@ -332,6 +434,76 @@ const styles = {
     cursor: 'pointer',
     marginTop: '15px',
     transition: 'background-color 0.2s',
+  },
+  form: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    gap: '15px',
+    textAlign: 'left' as const,
+  },
+  inputGroup: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    gap: '5px',
+  },
+  label: {
+    color: '#2C3E50',
+    fontSize: '13px',
+    fontWeight: '500' as const,
+  },
+  input: {
+    padding: '10px 12px',
+    borderRadius: '8px',
+    border: '1px solid #CBD5E1',
+    fontSize: '14px',
+    backgroundColor: '#FFFFFF',
+    color: '#2C3E50',
+    outline: 'none',
+    boxSizing: 'border-box' as const,
+  },
+  buttonRow: {
+    display: 'flex',
+    gap: '10px',
+    marginTop: '15px',
+  },
+  saveButton: {
+    flex: 1,
+    backgroundColor: '#27AE60',
+    color: '#FFFFFF',
+    border: 'none',
+    borderRadius: '8px',
+    padding: '12px',
+    fontSize: '14px',
+    fontWeight: '600' as const,
+    cursor: 'pointer',
+  },
+  cancelButton: {
+    flex: 1,
+    backgroundColor: '#94A3B8',
+    color: '#FFFFFF',
+    border: 'none',
+    borderRadius: '8px',
+    padding: '12px',
+    fontSize: '14px',
+    fontWeight: '600' as const,
+    cursor: 'pointer',
+  },
+  configureButton: {
+    backgroundColor: '#2C3E50',
+    color: '#FFFFFF',
+    border: 'none',
+    borderRadius: '8px',
+    padding: '12px 20px',
+    fontSize: '14px',
+    fontWeight: '600' as const,
+    cursor: 'pointer',
+    marginTop: '15px',
+    transition: 'background-color 0.2s',
+  },
+  buttonRowHorizontal: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    gap: '8px',
   },
 }
 
